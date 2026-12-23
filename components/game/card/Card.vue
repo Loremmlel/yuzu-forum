@@ -149,7 +149,7 @@ defineProps<{ games: GameCard[] }>()
 
       span {
         padding: 2px 4px;
-        background: var(rgba(255, 255, 255, 0.2));
+        background: rgba(255, 255, 255, 0.2);
         border-radius: 4px;
       }
     }

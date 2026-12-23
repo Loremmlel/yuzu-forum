@@ -70,8 +70,18 @@ export default defineNuxtConfig({
                 }
             }
         },
-        esbuild: {
-            drop: ['console', 'debugger']
+        build: {
+            rolldownOptions: {
+                output: {
+                    minify: {
+                        compress: {
+                            dropConsole: true,
+                            dropDebugger: true
+                        },
+                        mangle: true
+                    }
+                }
+            }
         }
     },
     icon: {
@@ -159,7 +169,7 @@ export default defineNuxtConfig({
                 }
             ]
         },
-        workbox: {
+        generateSW: {
             globPatterns: ['**/*.{js,css,png,webp,svg,ico}'],
             navigateFallback: null
         },

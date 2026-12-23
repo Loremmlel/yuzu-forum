@@ -2,7 +2,6 @@ import {H3Event} from "h3";
 import {getRemoteIp} from "~/server/utils/getRemoteIp";
 import {generateRandomCode} from "~/server/utils/generateUtils";
 import {createTransport} from "nodemailer";
-import SMTPTransport from "nodemailer-smtp-transport";
 import {ErrorCode} from "~/code&message/errorCode";
 
 const config = useRuntimeConfig()
@@ -33,22 +32,18 @@ export async function sendCaptchaEmail(event: H3Event, email: string, type: 'reg
     await useStorage('redis').setItem(`limit:email:${email}`, code, {ttl: 30})
     await useStorage('redis').setItem(`limit:ip:${ip}`, code, {ttl: 30})
 
-    const transporter = createTransport(
-        SMTPTransport({
-            pool: {
-                pool: true
-            },
-            host: config.EMAIL_HOST,
-            port: Number(config.EMAIL_PORT) || 587,
-            // QQ邮箱发送一定要用secure，不然会拒绝
-            secure: true,
-            requireTLS: true,
-            auth: {
-                user: config.EMAIL_ACCOUNT,
-                pass: config.EMAIL_PASSWORD
-            }
-        })
-    )
+    const transporter = createTransport({
+        pool: true,
+        host: config.EMAIL_HOST,
+        port: Number(config.EMAIL_PORT) || 587,
+        // QQ邮箱发送一定要用secure，不然会拒绝
+        secure: true,
+        requireTLS: true,
+        auth: {
+            user: config.EMAIL_ACCOUNT,
+            pass: config.EMAIL_PASSWORD
+        }
+    })
 
     const mailOptions = {
         from: `${config.EMAIL_FROM}<${config.EMAIL_ACCOUNT}>`,
