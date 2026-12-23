@@ -29,7 +29,14 @@ async function getResource(event: H3Event) {
     const uid = userInfo.uid
 
     return {
-        ...body,
+        type: body.type,
+        link: body.link,
+        language: body.language,
+        platform: body.platform,
+        size: body.size,
+        code: body.code,
+        password: body.password,
+        note: body.note,
         gid,
         uid
     }

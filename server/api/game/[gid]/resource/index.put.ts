@@ -24,7 +24,18 @@ export default defineEventHandler(async (event) => {
     }
     const uid = userInfo.uid
 
-    await GameResourceModel.updateOne({grid, uid}, {...body})
+    await GameResourceModel.updateOne({grid, uid}, {
+        $set: {
+            type: body.type,
+            link: body.link,
+            language: body.language,
+            platform: body.platform,
+            size: body.size,
+            code: body.code,
+            password: body.password,
+            note: body.note
+        }
+    })
 
     return ReturnMessage.UpdateGameResource
 })
