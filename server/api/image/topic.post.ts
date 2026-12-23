@@ -22,14 +22,6 @@ async function compressImage(name: string, image: Buffer, uid: number) {
 }
 
 export default defineEventHandler(async (event) => {
-    const imageFile = await readMultipartFormData(event)
-    if (!imageFile || !Array.isArray(imageFile)) {
-        return yuzuError(event, ErrorCode.ImageUploadArrayError)
-    }
-    if (!checkBufferSize(imageFile[0].data, 10)) {
-        return yuzuError(event, ErrorCode.ImageSizeExceeded)
-    }
-
     const userInfo = await getCookieTokenInfo(event)
     if (!userInfo) {
         return yuzuError(event, ErrorCode.LoginExpired, 205)
@@ -42,8 +34,27 @@ export default defineEventHandler(async (event) => {
         return yuzuError(event, ErrorCode.DailyImageUploadLimit)
     }
 
+    const contentLength = Number(getHeader(event, 'content-length') ?? 0)
+    if (Number.isFinite(contentLength) && contentLength > 11 * 1024 * 1024) {
+        return yuzuError(event, ErrorCode.ImageSizeExceeded)
+    }
+
+    const imageFile = await readMultipartFormData(event)
+    const imageData = imageFile?.[0]?.data
+    if (!imageFile || !Array.isArray(imageFile) || !imageData) {
+        return yuzuError(event, ErrorCode.ImageUploadArrayError)
+    }
+    if (!checkBufferSize(imageData, 10)) {
+        return yuzuError(event, ErrorCode.ImageSizeExceeded)
+    }
+
     const newFilename = `${userInfo.name}-${Date.now()}`
-    const res = await compressImage(newFilename, imageFile[0].data, userInfo.uid)
+    let res
+    try {
+        res = await compressImage(newFilename, imageData, userInfo.uid)
+    } catch (err) {
+        return yuzuError(event, ErrorCode.UnknownImageUploadError)
+    }
     if (!res) {
         return yuzuError(event, ErrorCode.UnknownImageUploadError)
     }

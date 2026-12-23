@@ -1,4 +1,5 @@
 import {UserModel} from "~/server/models/user";
+import {checkBufferSize} from "~/server/utils/checkBufferSize";
 import {GameModel} from "~/server/models/game";
 import mongoose from "mongoose";
 import {saveGameBanner} from "~/server/api/game/utils/saveGameBanner";
@@ -7,11 +8,6 @@ import {ErrorCode} from "~/code&message/errorCode";
 import {ReturnMessage} from "~/code&message/returnMessage";
 
 export default defineEventHandler(async (event) => {
-    const bannerFile = await readMultipartFormData(event)
-    if (!bannerFile || !Array.isArray(bannerFile)) {
-        return yuzuError(event, ErrorCode.ImageUploadEmptyError)
-    }
-
     const gid = getRouterParam(event, 'gid')
     if (!gid) {
         return yuzuError(event, ErrorCode.GameIdReadFailed)
@@ -35,10 +31,24 @@ export default defineEventHandler(async (event) => {
         return yuzuError(event, ErrorCode.InvalidGameGID)
     }
 
+    const contentLength = Number(getHeader(event, 'content-length') ?? 0)
+    if (Number.isFinite(contentLength) && contentLength > 11 * 1024 * 1024) {
+        return yuzuError(event, ErrorCode.ImageSizeExceeded)
+    }
+
+    const bannerFile = await readMultipartFormData(event)
+    const bannerData = bannerFile?.[0]?.data
+    if (!bannerFile || !Array.isArray(bannerFile) || !bannerData) {
+        return yuzuError(event, ErrorCode.ImageUploadEmptyError)
+    }
+    if (!checkBufferSize(bannerData, 10)) {
+        return yuzuError(event, ErrorCode.ImageSizeExceeded)
+    }
+
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        const res = await saveGameBanner(bannerFile[0].data, Number(gid))
+        const res = await saveGameBanner(bannerData, Number(gid))
         if (!res) {
             return yuzuError(event, ErrorCode.UnknownImageUploadError)
         }

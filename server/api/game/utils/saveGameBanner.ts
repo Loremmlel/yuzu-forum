@@ -6,14 +6,22 @@ export async function saveGameBanner(
     bannerBuffer: ArrayBuffer | Buffer,
     gid: number
 ) {
-    const banner = await sharp(bannerBuffer).toBuffer()
-    const miniBanner = await sharp(bannerBuffer)
-        .resize(460, 260, {
-            fit: 'contain',
-            background: {r: 0, g: 0, b: 0, alpha: 0}
-        })
-        .webp({quality: 78})
-        .toBuffer()
+    let banner: Buffer
+    let miniBanner: Buffer
+    try {
+        banner = await sharp(bannerBuffer)
+            .webp({quality: 82})
+            .toBuffer()
+        miniBanner = await sharp(bannerBuffer)
+            .resize(460, 260, {
+                fit: 'contain',
+                background: {r: 0, g: 0, b: 0, alpha: 0}
+            })
+            .webp({quality: 78})
+            .toBuffer()
+    } catch (err) {
+        return false
+    }
     if (!checkBufferSize(miniBanner, 1.007)) {
         return ErrorCode.PreviewImageSizeExceeded
     }

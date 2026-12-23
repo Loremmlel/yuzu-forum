@@ -5,7 +5,13 @@ import {ErrorCode} from "~/code&message/errorCode";
 import path from "node:path";
 
 async function resizeUserAvatar(name: string, avatar: Buffer, uid: number) {
-    const miniAvatar = await sharp(avatar)
+    const encodedAvatar = await sharp(avatar)
+        .webp({quality: 82})
+        .toBuffer()
+    if (!checkBufferSize(encodedAvatar, 1.0)) {
+        return ErrorCode.CompressedImageSizeExceeded
+    }
+    const miniAvatar = await sharp(encodedAvatar)
         .resize(100, 100, {
             fit: 'contain',
             background: {r: 0, g: 0, b: 0, alpha: 0}
@@ -17,8 +23,7 @@ async function resizeUserAvatar(name: string, avatar: Buffer, uid: number) {
     }
     const miniAvatarName = `${name}-100`
     const bucketName = `image/avatar/user_${uid}`
-    // fix: 修复了只保存mini照片的bug……
-    const avatarUrl = await saveImage(avatar, bucketName, `${name}.webp`)
+    const avatarUrl = await saveImage(encodedAvatar, bucketName, `${name}.webp`)
     if (!avatarUrl) {
         return ErrorCode.CompressedImageSizeExceeded
     }
@@ -33,17 +38,31 @@ async function resizeUserAvatar(name: string, avatar: Buffer, uid: number) {
 }
 
 export default defineEventHandler(async (event) => {
-    const avatarFile = await readMultipartFormData(event)
-    if (!avatarFile || !Array.isArray(avatarFile)) {
-        return yuzuError(event, ErrorCode.ImageUploadEmptyError)
-    }
-
     const userInfo = await getCookieTokenInfo(event)
     if (!userInfo) {
         return yuzuError(event, ErrorCode.LoginExpired, 205)
     }
 
-    const res = await resizeUserAvatar('avatar', avatarFile[0].data, userInfo.uid)
+    const contentLength = Number(getHeader(event, 'content-length') ?? 0)
+    if (Number.isFinite(contentLength) && contentLength > 11 * 1024 * 1024) {
+        return yuzuError(event, ErrorCode.ImageSizeExceeded)
+    }
+
+    const avatarFile = await readMultipartFormData(event)
+    const avatarData = avatarFile?.[0]?.data
+    if (!avatarFile || !Array.isArray(avatarFile) || !avatarData) {
+        return yuzuError(event, ErrorCode.ImageUploadEmptyError)
+    }
+    if (!checkBufferSize(avatarData, 10)) {
+        return yuzuError(event, ErrorCode.ImageSizeExceeded)
+    }
+
+    let res
+    try {
+        res = await resizeUserAvatar('avatar', avatarData, userInfo.uid)
+    } catch (err) {
+        return yuzuError(event, ErrorCode.UnknownImageUploadError)
+    }
     if (!res) {
         return yuzuError(event, ErrorCode.UnknownImageUploadError)
     }
