@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
     })
 
     const messageAdmin = await MessageAdminModel.findOne({
-        status: 'unread'
+        readBy: {$ne: uid}
     })
 
     const chatMessage = await ChatMessageModel.findOne({

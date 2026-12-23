@@ -13,7 +13,8 @@ const MessageAdminSchema
             'ja-jp': {type: String, default: ''},
             'zh-cn': {type: String, default: ''}
         },
-        status: {type: String, default: 'unread'}
+        status: {type: String, default: 'unread'},
+        readBy: {type: [Number], default: []}
     },
     {timestamps: {createdAt: 'created', updatedAt: 'updated'}}
 )

@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
         MessageModel.countDocuments({receiverUid: uid, status: 'unread'}),
         MessageAdminModel.findOne().sort({time: -1}).lean(),
         MessageAdminModel.countDocuments(),
-        MessageAdminModel.countDocuments({status: 'unread'})
+        MessageAdminModel.countDocuments({readBy: {$ne: uid}})
     ])
 
     const responseData: AsideItem[] = [

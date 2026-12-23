@@ -8,6 +8,7 @@ export interface Message {
     time: number
     content: YuzuLanguage
     status: MessageStatus
+    readBy: number[]
 
     user: User[]
 

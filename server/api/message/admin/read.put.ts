@@ -8,6 +8,10 @@ export default defineEventHandler(async (event) => {
         return yuzuError(event, ErrorCode.LoginExpired, 205)
     }
 
-    await MessageAdminModel.updateMany({}, {status: 'read'})
+    const uid = userInfo.uid
+    await MessageAdminModel.updateMany(
+        {readBy: {$ne: uid}},
+        {$addToSet: {readBy: uid}}
+    )
     return ReturnMessage.ReadAllAdminMessage
 })
