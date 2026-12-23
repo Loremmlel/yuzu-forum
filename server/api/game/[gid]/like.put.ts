@@ -22,10 +22,14 @@ async function updateGameLike(gid: number, uid: number): Promise<ErrorCode> {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await GameModel.updateOne(
-            {gid},
+        const updated = await GameModel.updateOne(
+            {gid, likes: isLikedGame ? uid : {$ne: uid}},
             {[isLikedGame ? '$pull' : '$addToSet']: {likes: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return ErrorCode.NoError
+        }
 
         await UserModel.updateOne(
             {uid},

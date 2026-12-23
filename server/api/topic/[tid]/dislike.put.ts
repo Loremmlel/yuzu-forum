@@ -19,10 +19,14 @@ async function updateTopicDislike(uid: number, tid: number) {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await TopicModel.updateOne(
-            {tid},
+        const updated = await TopicModel.updateOne(
+            {tid, dislikes: isDislike ? uid : {$ne: uid}},
             {[isDislike ? '$pull' : '$addToSet']: {dislikes: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return
+        }
         await UserModel.updateOne(
             {uid},
             {[isDislike ? '$pull' : '$addToSet']: {dislikeTopic: tid}}

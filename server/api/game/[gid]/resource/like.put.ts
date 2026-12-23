@@ -19,10 +19,14 @@ async function updateGameResourceLike(grid: number, uid: number) {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await GameResourceModel.updateOne(
-            {grid},
+        const updated = await GameResourceModel.updateOne(
+            {grid, likes: {$ne: uid}},
             {$addToSet: {likes: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return ErrorCode.AlreadyLikedResource
+        }
         await UserModel.updateOne(
             {uid},
             {$addToSet: {likeGameResource: grid}}

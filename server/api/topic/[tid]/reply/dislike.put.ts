@@ -19,10 +19,14 @@ async function updateReplyDislike(uid: number, rid: number) {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await ReplyModel.updateOne(
-            {rid},
+        const updated = await ReplyModel.updateOne(
+            {rid, dislikes: isDislikedReply ? uid : {$ne: uid}},
             {[isDislikedReply ? '$pull' : '$addToSet']: {dislikes: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return
+        }
         await UserModel.updateOne(
             {uid: reply.rUid},
             {$inc: {dislike: amount}}

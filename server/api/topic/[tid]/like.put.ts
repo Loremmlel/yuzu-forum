@@ -20,10 +20,14 @@ async function updateTopicLike(uid: number, tid: number) {
     session.startTransaction()
 
     try {
-        await TopicModel.updateOne(
-            {tid},
+        const updated = await TopicModel.updateOne(
+            {tid, likes: isLikedTopic ? uid : {$ne: uid}},
             {[isLikedTopic ? '$pull' : '$addToSet']: {likes: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return null
+        }
         await UserModel.updateOne(
             {uid},
             {[isLikedTopic ? '$pull' : '$addToSet']: {likeTopic: tid}}

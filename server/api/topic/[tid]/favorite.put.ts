@@ -16,10 +16,14 @@ async function updateTopicFavorite(uid: number, tid: number): Promise<ErrorCode>
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await TopicModel.updateOne(
-            {tid},
+        const updated = await TopicModel.updateOne(
+            {tid, favorites: isFavoriteTopic ? uid : {$ne: uid}},
             {[isFavoriteTopic ? '$pull' : '$addToSet']: {favorites: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return ErrorCode.NoError
+        }
         await UserModel.updateOne(
             {uid},
             {[isFavoriteTopic ? '$pull' : '$addToSet']: {favoriteTopic: tid}}

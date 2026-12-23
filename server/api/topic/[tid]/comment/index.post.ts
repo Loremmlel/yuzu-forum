@@ -8,6 +8,7 @@ import {TopicModel} from "~/server/models/topic";
 import {ReplyModel} from "~/server/models/reply";
 import {createMessage} from "~/server/utils/message";
 import {ErrorCode} from "~/code&message/errorCode";
+import {awardDailyPoints} from "~/server/utils/points";
 
 async function readReply(event: H3Event) {
     const {rid, toUid, content}: TopicCreateCommentRequestData = await readBody(event)
@@ -44,6 +45,14 @@ export default defineEventHandler(async (event) => {
         return
     }
     const {rid, tid, cUid, toUid, content} = result
+    const reply = await ReplyModel.findOne({rid, tid}).lean()
+    if (!reply) {
+        return yuzuError(event, ErrorCode.ReplyNotFound)
+    }
+    const toUser = await UserModel.findOne({uid: toUid}).lean()
+    if (!toUser) {
+        return yuzuError(event, ErrorCode.UserNotFound)
+    }
 
     const session = await mongoose.startSession()
     session.startTransaction()
@@ -54,11 +63,6 @@ export default defineEventHandler(async (event) => {
             {$addToSet: {comment: newComment.cid}}
         )
         if (!commentUser) {
-            return yuzuError(event, ErrorCode.UserNotFound)
-        }
-
-        const toUser = await UserModel.findOne({uid: toUid})
-        if (!toUser) {
             return yuzuError(event, ErrorCode.UserNotFound)
         }
 
@@ -77,7 +81,7 @@ export default defineEventHandler(async (event) => {
                 tid,
                 0
             )
-            await UserModel.updateOne({uid: toUid}, {$inc: {point: 1}})
+            await awardDailyPoints(toUid, 1)
         }
         const response: TopicComment = {
             cid: newComment.cid,

@@ -19,10 +19,14 @@ async function updateGameFavorite(gid: number, uid: number): Promise<ErrorCode> 
     session.startTransaction()
 
     try {
-        await GameModel.updateOne(
-            {gid},
+        const updated = await GameModel.updateOne(
+            {gid, favorites: isFavoriteGame ? uid : {$ne: uid}},
             {[isFavoriteGame ? '$pull' : '$addToSet']: {favorites: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return ErrorCode.NoError
+        }
 
         await UserModel.updateOne(
             {uid},

@@ -20,10 +20,14 @@ async function updateReplyLike(uid: number, rid: number) {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await ReplyModel.updateOne(
-            {rid},
+        const updated = await ReplyModel.updateOne(
+            {rid, likes: isLikedReply ? uid : {$ne: uid}},
             {[isLikedReply ? '$pull' : '$addToSet']: {likes: uid}}
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return
+        }
         await UserModel.updateOne(
             {uid: reply.rUid},
             {$inc: {point: pointAmount, like: pointAmount}}

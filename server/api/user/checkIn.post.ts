@@ -15,9 +15,12 @@ export default defineEventHandler(async (event) => {
         return yuzuError(event, ErrorCode.AlreadyCheckedInToday)
     }
     const randomPoints = randomNum(0, 7)
-    await UserModel.updateOne(
-        {uid: userInfo.uid},
+    const updated = await UserModel.updateOne(
+        {uid: userInfo.uid, dailyCheckIn: 0},
         {$inc: {point: randomPoints}, $set: {dailyCheckIn: 1}}
     )
+    if (updated.modifiedCount === 0) {
+        return yuzuError(event, ErrorCode.AlreadyCheckedInToday)
+    }
     return randomPoints
 })

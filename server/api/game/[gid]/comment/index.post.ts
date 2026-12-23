@@ -2,12 +2,14 @@ import {H3Event} from "h3";
 import mongoose from "mongoose";
 import {UserModel} from "~/server/models/user";
 import {GameCommentModel} from "~/server/models/gameComment";
+import {GameModel} from "~/server/models/game";
 import {ErrorCode} from "~/code&message/errorCode";
 import {ReturnMessage} from "~/code&message/returnMessage";
+import {awardDailyPoints} from "~/server/utils/points";
 
 async function readReply(event: H3Event) {
     const {toUid, content}: { toUid: number; content: string } = await readBody(event)
-    if (!toUid || !content) {
+    if (!Number.isSafeInteger(toUid) || toUid <= 0 || typeof content !== 'string' || !content.trim()) {
         return yuzuError(event, ErrorCode.InvalidRequestParametersOrMissing)
     }
     if (content.trim().length > 1007) {
@@ -38,6 +40,16 @@ export default defineEventHandler(async (event) => {
     if (!result) {
         return
     }
+    const game = await GameModel.findOne({gid: result.gid, status: {$ne: 1}}).lean()
+    if (!game) {
+        return yuzuError(event, ErrorCode.GameNotFound)
+    }
+    if (result.cUid !== result.toUid) {
+        const toUser = await UserModel.findOne({uid: result.toUid}, {uid: 1}).lean()
+        if (!toUser) {
+            return yuzuError(event, ErrorCode.UserNotFound)
+        }
+    }
 
     const session = await mongoose.startSession()
     session.startTransaction()
@@ -45,10 +57,7 @@ export default defineEventHandler(async (event) => {
         await GameCommentModel.create(result)
 
         if (result.cUid !== result.toUid) {
-            await UserModel.updateOne(
-                {uid: result.toUid},
-                {$inc: {point: 1}}
-            )
+            await awardDailyPoints(result.toUid, 1)
             await createMessage(
                 result.cUid,
                 result.toUid,

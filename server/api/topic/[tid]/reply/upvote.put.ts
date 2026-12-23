@@ -5,10 +5,13 @@ import {createMessage} from "~/server/utils/message";
 import {ErrorCode} from "~/code&message/errorCode";
 import {ReturnMessage} from "~/code&message/returnMessage";
 
-async function updateReplyUpvote(uid: number, rid: number): Promise<ErrorCode> {
-    const reply = await ReplyModel.findOne({rid})
+async function updateReplyUpvote(uid: number, rid: number, tid: number): Promise<ErrorCode> {
+    const reply = await ReplyModel.findOne({rid, tid})
     if (!reply) {
         return ErrorCode.ReplyNotFound
+    }
+    if (uid === reply.rUid || reply.upvotes.includes(uid)) {
+        return ErrorCode.NoError
     }
 
     const userInfo = await UserModel.findOne({uid})
@@ -24,13 +27,17 @@ async function updateReplyUpvote(uid: number, rid: number): Promise<ErrorCode> {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await ReplyModel.updateOne(
-            {rid},
+        const updated = await ReplyModel.updateOne(
+            {rid, tid, upvotes: {$ne: uid}},
             {
                 $set: {upvoteTime: Date.now()},
-                $push: {upvotes: uid}
+                $addToSet: {upvotes: uid}
             }
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return ErrorCode.NoError
+        }
         await UserModel.updateOne({uid}, {$inc: {point: -2}})
         await UserModel.updateOne(
             {uid: reply.rUid},
@@ -70,7 +77,7 @@ export default defineEventHandler(async (event) => {
     if (!rid) {
         return yuzuError(event, ErrorCode.InvalidRequestParametersOrMissing)
     }
-    const result = await updateReplyUpvote(userInfo.uid, parseInt(rid))
+    const result = await updateReplyUpvote(userInfo.uid, parseInt(rid), parseInt(tid))
     if (result !== ErrorCode.NoError) {
         return yuzuError(event, result)
     }

@@ -9,6 +9,7 @@ import {createTagsByTidAndRid} from "~/server/utils/tags";
 import {createMessage} from "~/server/utils/message";
 import {markdownToHtml} from "~/server/utils/markdown";
 import {ErrorCode} from "~/code&message/errorCode";
+import {awardDailyPoints} from "~/server/utils/points";
 
 async function readReply(event: H3Event) {
     const {
@@ -21,7 +22,7 @@ async function readReply(event: H3Event) {
 
     const res = checkReply(tags, content, time)
     if (res !== ErrorCode.NoError) {
-        return yuzuError(event, ErrorCode.LoginExpired, 205)
+        return yuzuError(event, res)
     }
 
     const userInfo = await getCookieTokenInfo(event)
@@ -52,6 +53,18 @@ export default defineEventHandler(async (event) => {
         return
     }
     const {tid, uid, toUid, toFloor, tags, content, time} = result
+    if (!Number.isSafeInteger(toUid) || toUid <= 0) {
+        return yuzuError(event, ErrorCode.InvalidRequestParametersOrMissing)
+    }
+
+    const topic = await TopicModel.findOne({tid, status: {$ne: 1}}).lean()
+    if (!topic) {
+        return yuzuError(event, ErrorCode.TopicNotFound)
+    }
+    const toUser = await UserModel.findOne({uid: toUid}).lean()
+    if (!toUser) {
+        return yuzuError(event, ErrorCode.UserNotFound)
+    }
 
     const session = await mongoose.startSession()
     session.startTransaction()
@@ -76,7 +89,6 @@ export default defineEventHandler(async (event) => {
             {uid: newReply.rUid},
             {$addToSet: {reply: newReply.rid}}
         )
-        const toUser = await UserModel.findOne({uid: newReply.toUid})
 
         await TopicModel.updateOne(
             {tid},
@@ -90,10 +102,7 @@ export default defineEventHandler(async (event) => {
             await createTagsByTidAndRid(tid, newReply.rid, tags, [])
         }
         if (uid !== toUid) {
-            await UserModel.updateOne(
-                {uid: newReply.toUid},
-                {$inc: {point: 2}}
-            )
+            await awardDailyPoints(newReply.toUid, 2)
             await createMessage(
                 uid,
                 toUid,
@@ -115,8 +124,8 @@ export default defineEventHandler(async (event) => {
                 point: user!.point
             },
             toUser: {
-                uid: toUser!.uid,
-                name: toUser!.name
+                uid: toUser.uid,
+                name: toUser.name
             },
             edited: newReply.edited,
             content: await markdownToHtml(newReply.content),

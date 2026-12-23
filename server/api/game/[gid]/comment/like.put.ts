@@ -19,7 +19,14 @@ async function updateGameCommentLike(gcid: number, uid: number) {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await GameCommentModel.updateOne({gcid}, {$addToSet: {likes: uid}})
+        const updated = await GameCommentModel.updateOne(
+            {gcid, likes: {$ne: uid}},
+            {$addToSet: {likes: uid}}
+        )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return ErrorCode.AlreadyLikedResource
+        }
         await UserModel.updateOne(
             {uid: comment.cUid},
             {$inc: {point: 1, like: 1}}

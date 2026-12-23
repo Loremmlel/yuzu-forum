@@ -10,6 +10,9 @@ async function updateTopicUpvote(uid: number, tid: number) {
     if (!topic) {
         return ErrorCode.TopicNotFound
     }
+    if (uid === topic.uid || topic.upvotes.includes(uid)) {
+        return null
+    }
     const userInfo = await UserModel.findOne({uid})
     if (!userInfo) {
         return ErrorCode.LoginExpired
@@ -22,13 +25,17 @@ async function updateTopicUpvote(uid: number, tid: number) {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await TopicModel.updateOne(
-            {tid},
+        const updated = await TopicModel.updateOne(
+            {tid, upvotes: {$ne: uid}},
             {
                 $set: {upvoteTime: Date.now()},
-                $push: {upvotes: uid}
+                $addToSet: {upvotes: uid}
             }
         )
+        if (updated.modifiedCount === 0) {
+            await session.abortTransaction()
+            return null
+        }
         await UserModel.updateOne(
             {uid},
             {
