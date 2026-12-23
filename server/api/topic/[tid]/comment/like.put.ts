@@ -23,13 +23,20 @@ export default defineEventHandler(async (event) => {
     if (userInfo.uid === comment.cUid) {
         return
     }
+    if (comment.likes.includes(userInfo.uid)) {
+        return yuzuError(event, ErrorCode.AlreadyLikedResource)
+    }
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await CommentModel.updateOne(
-            {cid},
+        const updateResult = await CommentModel.updateOne(
+            {cid, likes: {$ne: userInfo.uid}},
             {$addToSet: {likes: userInfo.uid}}
         )
+        if (updateResult.modifiedCount === 0) {
+            await session.abortTransaction()
+            return yuzuError(event, ErrorCode.AlreadyLikedResource)
+        }
         await UserModel.updateOne(
             {uid: comment.cUid},
             {$inc: {like: 1, point: 1}}
