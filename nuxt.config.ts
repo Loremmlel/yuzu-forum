@@ -44,7 +44,7 @@ export default defineNuxtConfig({
         EMAIL_HOST: 'smtp.qq.com',
         EMAIL_PORT: '465',
         EMAIL_ACCOUNT: '1336835965@qq.com',
-        EMAIL_PASSWORD: 'pogvvxpjezpvgddj',
+        EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
 
         CLOUD_SECRET_ID: process.env.CLOUD_SECRET_ID,
         CLOUD_SECRET_KEY: process.env.CLOUD_SECRET_KEY,
