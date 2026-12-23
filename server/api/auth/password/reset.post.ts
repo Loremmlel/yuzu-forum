@@ -20,6 +20,7 @@ async function resetPasswordByEmail(email: string, code: string, newPassword: st
     if (!user) {
         return ErrorCode.UserNotFound
     }
+    await useStorage('redis').removeItem(`refreshToken:${user.uid}`)
     return ErrorCode.NoError
 }
 

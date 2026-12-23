@@ -25,5 +25,7 @@ export default defineEventHandler(async (event) => {
     }
     const hashedPassword = await hash(newPassword, 7)
     await UserModel.updateOne({uid}, {$set: {password: hashedPassword}})
+    await useStorage('redis').removeItem(`refreshToken:${uid}`)
+    deleteCookie(event, 'yzforum-refresh-token')
     return ReturnMessage.UpdatePassword
 })

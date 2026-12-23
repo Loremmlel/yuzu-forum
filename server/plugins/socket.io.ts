@@ -5,14 +5,15 @@ import {NitroApp} from "nitropack/types";
 import {Server as Engine} from 'engine.io'
 import {parse} from 'cookie-es'
 import jwt from "jsonwebtoken";
-import env from '~/server/env/dotenv'
 import {handleSocketRequest} from "~/server/socket/handleSocketRequest";
+import {UserModel} from "~/server/models/user";
 
 export interface YzforumSocket extends Socket {
     payload?: YzForumPayload
 }
 
 export default defineNitroPlugin((nitroApp: NitroApp) => {
+    const config = useRuntimeConfig()
     // 创建engine.io服务器实例
     const engine = new Engine()
     // 创建socket.io服务器实例
@@ -22,21 +23,33 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
     io.bind(engine)
 
     // 使用中间件来验证和解析客户端的JWT令牌
-    io.use((socket: YzforumSocket, next) => {
+    io.use(async (socket: YzforumSocket, next) => {
         // 从客户端请求的cookie中解析令牌
         const token = parse(socket.request.headers.cookie ?? '')
         const refreshToken = token['yzforum-refresh-token']
 
         try {
+            if (!refreshToken) {
+                return next(new Error('unauthorized'))
+            }
             // 验证令牌并解析payload，然后将其附加到socket对象
-            socket.payload = jwt.verify(
+            const payload = jwt.verify(
                 refreshToken,
-                env.JWT_SECRET ?? '') as YzForumPayload
+                config.JWT_SECRET) as YzForumPayload
+            const redisToken = await useStorage('redis').getItem<string>(`refreshToken:${payload.uid}`)
+            if (!redisToken || redisToken !== refreshToken) {
+                return next(new Error('unauthorized'))
+            }
+            const user = await UserModel.findOne({uid: payload.uid}, {status: 1}).lean()
+            if (!user || user.status !== 0) {
+                return next(new Error('unauthorized'))
+            }
+            socket.payload = payload
             // 继续处理连接
             next()
         } catch (err) {
-            // 如果令牌验证失败，返回错误
-            return err
+            // 如果令牌验证失败，拒绝连接
+            next(new Error('unauthorized'))
         }
     })
 
