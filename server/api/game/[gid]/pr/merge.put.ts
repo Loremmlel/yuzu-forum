@@ -45,9 +45,10 @@ export default defineEventHandler(async (event) => {
         return
     }
     const {uid, gprid, gid, game} = result
+    const gameId = Number(gid)
 
     const gamePR = await GamePRModel.findOne({gprid}).lean()
-    if (!gamePR) {
+    if (!gamePR || gamePR.gid !== gameId) {
         return yuzuError(event, ErrorCode.GameNotFound)
     }
     if (gamePR.status !== 0) {
@@ -57,10 +58,13 @@ export default defineEventHandler(async (event) => {
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        await GamePRModel.updateOne(
-            {gprid},
+        const updateResult = await GamePRModel.updateOne(
+            {gprid, gid: gameId, status: 0},
             {status: 1, completedTime: Date.now()}
         )
+        if (updateResult.modifiedCount === 0) {
+            return yuzuError(event, ErrorCode.UpdateRequestAlreadyProcessed)
+        }
         await GameHistoryModel.create({
             gid: gamePR.gid,
             uid,

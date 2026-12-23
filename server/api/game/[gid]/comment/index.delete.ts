@@ -21,8 +21,8 @@ export default defineEventHandler(async (event) => {
     }
 
     const comment = await GameCommentModel.findOne({gcid}).lean()
-    if (!comment) {
-        return
+    if (!comment || comment.gid !== Number(gid)) {
+        return yuzuError(event, ErrorCode.CommentNotFound)
     }
 
     const userInfo = await getCookieTokenInfo(event)

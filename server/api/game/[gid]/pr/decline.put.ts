@@ -38,7 +38,7 @@ async function checkUpdate(event: H3Event) {
         return yuzuError(event, ErrorCode.NoPermissionForUpdateRequest)
     }
 
-    return {uid: userInfo.uid, gprid, note}
+    return {uid: userInfo.uid, gprid, gid: Number(gid), note}
 }
 
 export default defineEventHandler(async (event) => {
@@ -46,19 +46,23 @@ export default defineEventHandler(async (event) => {
     if (!result) {
         return
     }
-    const {uid, gprid, note} = result
+    const {uid, gprid, gid, note} = result
 
     const session = await mongoose.startSession()
     session.startTransaction()
     try {
-        const gamePR = await GamePRModel.findOneAndUpdate(
-            {gprid},
-            {status: 2, note, game: {}}
-        ).lean()
-        if (!gamePR) {
+        const gamePR = await GamePRModel.findOne({gprid}).lean()
+        if (!gamePR || gamePR.gid !== gid) {
             return yuzuError(event, ErrorCode.GameNotFound)
         }
         if (gamePR.status !== 0) {
+            return yuzuError(event, ErrorCode.UpdateRequestAlreadyProcessed)
+        }
+        const updated = await GamePRModel.findOneAndUpdate(
+            {gprid, gid, status: 0},
+            {status: 2, note, game: {}}
+        )
+        if (!updated) {
             return yuzuError(event, ErrorCode.UpdateRequestAlreadyProcessed)
         }
 
