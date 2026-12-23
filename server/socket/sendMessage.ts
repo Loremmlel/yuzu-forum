@@ -20,6 +20,13 @@ import {Message} from "~/types/api/chatMessage";
 export async function sendMessage(uid: number, receiverUid: number, content: string) {
     // 获取发送者完整用户信息（使用lean转换普通对象提升性能）
     const user = await UserModel.findOne({uid}).lean()
+    if (!user) {
+        return null
+    }
+    const receiver = await UserModel.findOne({uid: receiverUid}, {uid: 1}).lean()
+    if (!receiver) {
+        return null
+    }
 
     // 生成唯一聊天室标识（确保双向关系的一致性）
     const roomName = generateRoomName(receiverUid, uid)
@@ -32,7 +39,7 @@ export async function sendMessage(uid: number, receiverUid: number, content: str
                 content,
                 time: Date.now(),
                 senderUid: uid,
-                senderName: user!.name  // 实时更新发送者最新名称
+                senderName: user.name
             }
         }
     )
@@ -51,9 +58,9 @@ export async function sendMessage(uid: number, receiverUid: number, content: str
         cmid: message.cmid,
         chatroomName: message.chatroomName,
         sender: {  // 聚合用户完整信息
-            uid: user!.uid,
-            name: user!.name,
-            avatar: user!.avatar
+            uid: user.uid,
+            name: user.name,
+            avatar: user.avatar
         },
         receiverUid,
         content: message.content,
