@@ -30,15 +30,15 @@ export default defineEventHandler(async (event) => {
 
     const user = await UserModel.findOne({$or: [{name}, {email: name}]})
     if (!user) {
-        return yuzuError(event, ErrorCode.UserNotFound)
-    }
-    if (user.status !== 0) {
-        return yuzuError(event, ErrorCode.UserBanned)
+        return yuzuError(event, ErrorCode.InvalidUserCredentials)
     }
 
     const isPasswordCorrect = await compare(password, user.password)
     if (!isPasswordCorrect) {
-        return yuzuError(event, ErrorCode.UserPasswordIncorrect)
+        return yuzuError(event, ErrorCode.InvalidUserCredentials)
+    }
+    if (user.status !== 0) {
+        return yuzuError(event, ErrorCode.UserBanned)
     }
 
     const {token, refreshToken} = await createTokens(user.uid, user.name)

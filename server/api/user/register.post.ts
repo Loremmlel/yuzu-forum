@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
     if (emailCount) {
         return yuzuError(event, ErrorCode.EmailAlreadyRegistered)
     }
-    const hashedPassword = await hash(password, 7)
+    const hashedPassword = await hash(password, 10)
     const user = new UserModel({
         name,
         email,

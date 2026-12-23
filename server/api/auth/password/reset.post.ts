@@ -12,7 +12,7 @@ async function resetPasswordByEmail(email: string, code: string, newPassword: st
     if (!validEmail) {
         return ErrorCode.EmailVerificationCodeIncorrect
     }
-    const hashedPassword = await hash(newPassword, 7)
+    const hashedPassword = await hash(newPassword, 10)
     const user = await UserModel.findOneAndUpdate(
         {email},
         {$set: {password: hashedPassword}}

@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     }
     const emailCount = await UserModel.countDocuments({email})
     if (emailCount === 0) {
-        return yuzuError(event, ErrorCode.EmailNotRegistered)
+        return ReturnMessage.ForgotPasswordVerificationCodeSend
     }
     const result = await sendCaptchaEmail(event, email, 'forgot')
     if (result !== ErrorCode.NoError) {

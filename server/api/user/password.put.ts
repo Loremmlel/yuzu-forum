@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     if (!isPasswordCorrect) {
         return yuzuError(event, ErrorCode.UserPasswordIncorrect)
     }
-    const hashedPassword = await hash(newPassword, 7)
+    const hashedPassword = await hash(newPassword, 10)
     await UserModel.updateOne({uid}, {$set: {password: hashedPassword}})
     await useStorage('redis').removeItem(`refreshToken:${uid}`)
     deleteCookie(event, 'yzforum-refresh-token')
