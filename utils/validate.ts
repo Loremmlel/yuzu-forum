@@ -4,10 +4,9 @@ export function isValidTimestamp(timestamp: number) {
 
 export function isValidURL(url: string) {
     try {
-        const _ = new URL(url)
-        return true
+        const parsed = new URL(url)
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:'
     } catch (err) {
-        console.log(err)
         return false
     }
 }

@@ -1,5 +1,5 @@
 import {GameStoreTemp} from "~/store/types/edit/game";
-import {isValidYzLanguage} from "~/utils/validate";
+import {isValidURL, isValidYzLanguage} from "~/utils/validate";
 import {ErrorCode} from "~/code&message/errorCode";
 
 export function checkGamePR(game: GameStoreTemp): ErrorCode {
@@ -32,6 +32,9 @@ export function checkGamePR(game: GameStoreTemp): ErrorCode {
     for (const o of game.official) {
         if (o.trim().length > 233) {
             return ErrorCode.OfficialLinkTooLong
+        }
+        if (!isValidURL(o.trim())) {
+            return ErrorCode.InvalidLinkFormat
         }
     }
     if (game.tags.length > 107) {
