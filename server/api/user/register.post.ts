@@ -20,12 +20,11 @@ async function registerController(event: H3Event) {
         return yuzuError(event, ErrorCode.InvalidUserCredentials)
     }
     const registerCooldown = await useStorage('redis')
-        .getItem<string>(`login:register:cd:${name}`)
+        .getItem<string>(`login:register:cd:${ip}`)
     if (registerCooldown) {
         return yuzuError(event, ErrorCode.RegistrationCooldown)
-    } else {
-        useStorage('redis').setItem(`login:register:cd:${ip}`, ip, {ttl: 60})
     }
+    await useStorage('redis').setItem(`login:register:cd:${ip}`, ip, {ttl: 60})
     return {name, email, password, code, ip}
 }
 
@@ -35,7 +34,7 @@ export default defineEventHandler(async (event) => {
         return
     }
     const {name, email, password, code, ip} = result
-    const isCodeValid = await verifyCaptcha(email, code)
+    const isCodeValid = await verifyCaptcha(email, code, 'register')
     if (!isCodeValid) {
         return yuzuError(event, ErrorCode.EmailVerificationCodeIncorrect)
     }

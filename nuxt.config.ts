@@ -39,6 +39,7 @@ export default defineNuxtConfig({
         JWT_ISS: process.env.JWT_ISS,
         JWT_AUD: process.env.JWT_AUD,
         JWT_SECRET: process.env.JWT_SECRET,
+        TRUST_PROXY: process.env.TRUST_PROXY,
 
         EMAIL_FROM: 'SHIKI YUZU',
         EMAIL_HOST: 'smtp.qq.com',

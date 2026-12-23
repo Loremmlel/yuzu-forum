@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     if (!userInfo) {
         return yuzuError(event, ErrorCode.LoginExpired, 205)
     }
-    const isCodeValid = await verifyCaptcha(email, code)
+    const isCodeValid = await verifyCaptcha(email, code, 'reset')
     if (!isCodeValid) {
         return yuzuError(event, ErrorCode.EmailVerificationCodeIncorrect)
     }

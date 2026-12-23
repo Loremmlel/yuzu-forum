@@ -28,7 +28,8 @@ export async function sendCaptchaEmail(event: H3Event, email: string, type: 'reg
     }
 
     const code = generateRandomCode(6)
-    await useStorage('redis').setItem(email, code, {ttl: 60 * 10})
+    await useStorage('redis').setItem(`captcha:${type}:${email}`, code, {ttl: 60 * 10})
+    await useStorage('redis').removeItem(`captcha:attempts:${type}:${email}`)
     await useStorage('redis').setItem(`limit:email:${email}`, code, {ttl: 30})
     await useStorage('redis').setItem(`limit:ip:${ip}`, code, {ttl: 30})
 
@@ -52,6 +53,11 @@ export async function sendCaptchaEmail(event: H3Event, email: string, type: 'reg
         subject: '柚子游戏论坛验证码',
         text: getEmailContent(type, code)
     }
-    transporter.sendMail(mailOptions)
+    try {
+        await transporter.sendMail(mailOptions)
+    } catch (err) {
+        console.error('发送验证码邮件失败\n', err)
+        return ErrorCode.UnknownError
+    }
     return ErrorCode.NoError
 }

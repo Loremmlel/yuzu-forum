@@ -2,11 +2,17 @@ import {H3Event} from "h3";
 
 /**
  * 获取远程客户端的IP地址
- * 该函数尝试通过不同的HTTP头部来确定客户端的IP地址，以适应不同的网络环境和代理配置
  * @param event H3Event对象，包含HTTP请求的相关信息
  * @returns 返回客户端的IP地址，如果无法确定，则返回空字符串
  */
 export function getRemoteIp(event: H3Event) {
+    const config = useRuntimeConfig()
+    const trustProxy = config.TRUST_PROXY === true || config.TRUST_PROXY === 'true'
+
+    if (!trustProxy) {
+        return event.node.req.socket.remoteAddress ?? ''
+    }
+
     /**
      * 获取通过'x-forwarded-for'头部传递的IP地址
      * 这个头部通常由代理服务器设置，表示原始客户端IP地址
