@@ -12,6 +12,10 @@ export function isValidURL(url: string) {
     }
 }
 
+export function escapeRegExp(text: string) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export function isValidEmail(email: string) {
     const regex = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{1,24}$/
     return regex.test(email)

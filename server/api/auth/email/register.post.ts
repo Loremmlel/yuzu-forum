@@ -1,5 +1,5 @@
 import {RegisterCaptchaRequestData} from "~/types/api/auth";
-import {isValidEmail} from "~/utils/validate";
+import {escapeRegExp, isValidEmail, isValidName} from "~/utils/validate";
 import {yuzuError} from "~/server/utils/YuzuError";
 import {UserModel} from "~/server/models/user";
 import {sendCaptchaEmail} from "~/server/utils/SendCaptchaEmail";
@@ -11,8 +11,11 @@ export default defineEventHandler(async (event) => {
     if (!isValidEmail(email)) {
         return yuzuError(event, ErrorCode.InvalidEmailFormat)
     }
+    if (typeof name !== 'string' || !isValidName(name)) {
+        return yuzuError(event, ErrorCode.InvalidUserCredentials)
+    }
     const usernameCount = await UserModel.countDocuments({
-        name: {$regex: new RegExp('^' + name + '$', 'i')}
+        name: {$regex: new RegExp('^' + escapeRegExp(name) + '$', 'i')}
     })
     if (usernameCount > 0) {
         return yuzuError(event, ErrorCode.UsernameAlreadyRegistered)

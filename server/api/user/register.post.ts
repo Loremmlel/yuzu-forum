@@ -1,7 +1,7 @@
 import {H3Event} from "h3";
 import {LoginResponseData, RegisterRequestData} from "~/types/api/user";
 import {getRemoteIp} from "~/server/utils/getRemoteIp";
-import {isValidEmail, isValidMailConfirmCode, isValidName, isValidPassword} from "~/utils/validate";
+import {escapeRegExp, isValidEmail, isValidMailConfirmCode, isValidName, isValidPassword} from "~/utils/validate";
 import {verifyCaptcha} from "~/server/utils/verifyCaptcha";
 import {UserModel} from "~/server/models/user";
 import {hash} from "bcrypt";
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
     if (!isCodeValid) {
         return yuzuError(event, ErrorCode.EmailVerificationCodeIncorrect)
     }
-    const usernameCount = await UserModel.countDocuments({name: {$regex: new RegExp(`^${name}$`, 'i')}})
+    const usernameCount = await UserModel.countDocuments({name: {$regex: new RegExp(`^${escapeRegExp(name)}$`, 'i')}})
     if (usernameCount) {
         return yuzuError(event, ErrorCode.UsernameAlreadyRegistered)
     }

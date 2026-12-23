@@ -1,5 +1,5 @@
 import {UserModel} from "~/server/models/user";
-import {isValidName} from "~/utils/validate";
+import {escapeRegExp, isValidName} from "~/utils/validate";
 import {ErrorCode} from "~/code&message/errorCode";
 import {ReturnMessage} from "~/code&message/returnMessage";
 
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
         return yuzuError(event, ErrorCode.InsufficientPoints)
     }
     const duplicated = await UserModel.countDocuments({
-        name: {$regex: new RegExp(`^${username}$`, 'i')}
+        name: {$regex: new RegExp(`^${escapeRegExp(username)}$`, 'i')}
     })
     if (duplicated) {
         return yuzuError(event, ErrorCode.UsernameAlreadyRegistered)
